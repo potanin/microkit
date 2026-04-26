@@ -188,6 +188,22 @@ void putc(uint8_t ch)
     while ((*UART_REG(ULSR) & ULSR_THRE) == 0);
     *UART_REG(UTHR) = ch;
 }
+#elif defined(CONFIG_PLAT_ORIN_NANO) || defined(CONFIG_PLAT_ORIN_AGX)
+/* NVIDIA Jetson Orin (T234) — UARTC in the AON domain, 32-bit register spacing.
+ * UEFI already enables the clock and initialises the divisor, so uart_init is a
+ * no-op. Byte spacing keeps the FIFO from stalling under rapid writes. */
+#define UART_BASE   0x0c280000
+#define UTHR        0x00
+#define ULSR        0x14
+#define ULSR_THRE   (1 << 5)
+
+void uart_init(void) {}
+
+void putc(uint8_t ch)
+{
+    while ((*UART_REG(ULSR) & ULSR_THRE) == 0);
+    *UART_REG(UTHR) = ch;
+}
 #elif defined(CONFIG_ARCH_RISCV64)
 
 #include "riscv/sbi.h"

@@ -140,11 +140,14 @@ finished_\op:
  * which map to M (MMU disable), C (cache disable) and I (icache disable)
  * bits.
  */
+/* On T234, clearing the C bit (data cache disable) causes dirty firmware
+ * cache lines at protected addresses to be evicted, triggering RAS errors.
+ * Only clear M (MMU) and I (icache) bits, leave C alone. */
 .macro disable_mmu sctlr tmp
     mrs     \tmp, \sctlr
     bic     \tmp, \tmp, #(1 << 0)
-    bic     \tmp, \tmp, #(1 << 2)
     bic     \tmp, \tmp, #(1 << 12)
+    dsb     sy
     msr     \sctlr, \tmp
     isb
 .endm
@@ -186,9 +189,13 @@ BEGIN_FUNC(invalidate_dcache)
     ret
 END_FUNC(invalidate_dcache)
 
-/* Flush the D-cache */
+/* Flush the D-cache.
+ * On T234, dc cisw only reaches CPU caches (L1/L2), not the system-level
+ * cache (SLC/L4). Also, dc cisw of dirty firmware cache lines at protected
+ * addresses (paddr 0x0) triggers RAS errors. Skip set/way flush entirely —
+ * data is flushed by VA to Point of Coherence where needed (relocation). */
 BEGIN_FUNC(flush_dcache)
-    dcache  cisw
+    dsb     sy
     ret
 END_FUNC(flush_dcache)
 
