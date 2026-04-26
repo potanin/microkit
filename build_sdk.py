@@ -427,6 +427,30 @@ SUPPORTED_BOARDS = (
             "KernelX86_64VTX64BitGuests": True,
         } | DEFAULT_KERNEL_OPTIONS_X86_64,
     ),
+    BoardInfo(
+        name="orin_nano",
+        arch=KernelArch.AARCH64,
+        gcc_cpu="cortex-a78ae",
+        loader_link_address=0x80500000,
+        kernel_options={
+            "KernelPlatform": "orin-nano",
+            "KernelPlatformPASizeBitsOverride": "40",
+        } | DEFAULT_KERNEL_OPTIONS_AARCH64,
+    ),
+    BoardInfo(
+        name="orin_agx",
+        arch=KernelArch.AARCH64,
+        gcc_cpu="cortex-a78ae",
+        # Bumped from 0x80500000 to 0x88000000 (128 MiB into DDR) so the
+        # initial task — which for libvmm includes the embedded ~36 MiB
+        # Linux kernel + initrd — has room to grow up without colliding with
+        # the loader. Original layout left only ~5 MiB headroom.
+        loader_link_address=0x88000000,
+        kernel_options={
+            "KernelPlatform": "orin-agx",
+            "KernelPlatformPASizeBitsOverride": "40",
+        } | DEFAULT_KERNEL_OPTIONS_AARCH64,
+    ),
 )
 
 # These then get elaborated into smp-release, smp-benchmark, and smp-debug
